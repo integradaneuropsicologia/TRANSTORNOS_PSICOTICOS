@@ -24,8 +24,17 @@
   .opts{display:flex;flex-wrap:wrap;gap:10px}
   label.opt{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
   .opt input[type="radio"]{accent-color:var(--pri)}
-  label.opt:has(input[type="radio"]:checked){ background:var(--pri); border-color:var(--pri); color:#fff; }
-  label.opt:has(input[type="radio"]:checked) span{ color:#fff; font-weight:600; }
+  label.opt:has(input[type="radio"]:checked){
+    background:var(--pri); border-color:var(--pri); color:#fff;
+  }
+  label.opt:has(input[type="radio"]:checked) span{
+    color:#fff; font-weight:600;
+  }
+
+  /* também estiliza checkbox marcada */
+  label.opt:has(input[type="checkbox"]:checked){
+    background:var(--pri); border-color:var(--pri); color:#fff;
+  }
 
   .btn{display:inline-flex;align-items:center;gap:8px;background:var(--pri);border:none;color:#fff;padding:10px 14px;border-radius:10px;cursor:pointer}
   .btn.ok{background:var(--ok)}
@@ -35,11 +44,6 @@
   .errbox{background:#3b0d0d;border:1px solid #5b1919;color:#ffd0d0}
   .warnbox{background:#3a2903;border:1px solid #5c4307;color:#ffe6b0}
   .legend{background:#0b1220;border:1px dashed var(--line);border-radius:10px;padding:10px;margin:6px 0 12px}
-  /* já existe para radio; adicione também para checkbox */
-  label.opt:has(input[type="checkbox"]:checked){
-  background:var(--pri); border-color:var(--pri); color:#fff;
-}
-
 </style>
 </head>
 <body>
@@ -79,103 +83,154 @@ const onlyDigits = s => (s||"").replace(/\D+/g,"");
 const qs = k => new URLSearchParams(location.search).get(k) || "";
 const AUTOSAVE_KEY = `${CODE}_${qs("token")||"no_token"}`;
 
-function setBox(id, text, kind="ok"){ const el=$(id); if(!el) return;
-  el.textContent=text; el.className="msg "+(kind==="ok"?"okbox":kind==="warn"?"warnbox":"errbox"); el.style.display="block";
+function setBox(id, text, kind="ok"){
+  const el=$(id); if(!el) return;
+  el.textContent=text;
+  el.className="msg "+(kind==="ok"?"okbox":kind==="warn"?"warnbox":"errbox");
+  el.style.display="block";
 }
-function hideBox(id){ const el=$(id); if(el){ el.style.display="none"; el.textContent=""; } }
-function maskCPF(cpf){ const d=onlyDigits(cpf||""); if(d.length!==11) return cpf||""; return `${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6,9)}-${d.slice(9)}`; }
-function fmtDateISO(iso){ if(!iso) return ""; const [y,m,d]=iso.split("-"); return (y&&m&&d)?`${d}/${m}/${y}`:iso; }
-async function GET(url){ const r=await fetch(url); if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); }
-async function POST(url, body){ const r=await fetch(url,{method:"POST",headers:{ "Content-Type":"application/json" },body:JSON.stringify(body)}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
-async function PATCH(url, body){ const r=await fetch(url,{method:"PATCH",headers:{ "Content-Type":"application/json" },body:JSON.stringify(body)}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
-async function sheetSearch(sheet, params){ const usp=new URLSearchParams(params); return GET(`${SHEETDB_BASE}/search?sheet=${encodeURIComponent(sheet)}&${usp.toString()}`); }
-async function sheetCreate(sheet, row){ return POST(`${SHEETDB_BASE}?sheet=${encodeURIComponent(sheet)}`, { data:[row] }); }
-async function sheetPatchBy(sheet, column, value, data){ return PATCH(`${SHEETDB_BASE}/${encodeURIComponent(column)}/${encodeURIComponent(value)}?sheet=${encodeURIComponent(sheet)}`, { data }); }
-function goPortalWithToken(){ const TOKEN=qs("token"); try{ const u=new URL(PORTAL_URL,location.href); u.searchParams.set("token",TOKEN); location.href=u.toString(); }catch(_){ const sep=PORTAL_URL.includes("?")?"&":"?"; location.href=PORTAL_URL+sep+"token="+encodeURIComponent(TOKEN); }}
+function hideBox(id){
+  const el=$(id); if(el){
+    el.style.display="none";
+    el.textContent="";
+  }
+}
+function maskCPF(cpf){
+  const d=onlyDigits(cpf||"");
+  if(d.length!==11) return cpf||"";
+  return `${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6,9)}-${d.slice(9)}`;
+}
+function fmtDateISO(iso){
+  if(!iso) return "";
+  const [y,m,d]=iso.split("-");
+  return (y&&m&&d)?`${d}/${m}/${y}`:iso;
+}
+async function GET(url){
+  const r=await fetch(url);
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  return r.json();
+}
+async function POST(url, body){
+  const r=await fetch(url,{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(body)
+  });
+  if(!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+async function PATCH(url, body){
+  const r=await fetch(url,{
+    method:"PATCH",
+    headers:{ "Content-Type":"application/json" },
+    body:JSON.stringify(body)
+  });
+  if(!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+async function sheetSearch(sheet, params){
+  const usp=new URLSearchParams(params);
+  return GET(`${SHEETDB_BASE}/search?sheet=${encodeURIComponent(sheet)}&${usp.toString()}`);
+}
+async function sheetCreate(sheet, row){
+  return POST(`${SHEETDB_BASE}?sheet=${encodeURIComponent(sheet)}`, { data:[row] });
+}
+async function sheetPatchBy(sheet, column, value, data){
+  return PATCH(`${SHEETDB_BASE}/${encodeURIComponent(column)}/${encodeURIComponent(value)}?sheet=${encodeURIComponent(sheet)}`, { data });
+}
+function goPortalWithToken(){
+  const TOKEN=qs("token");
+  try{
+    const u=new URL(PORTAL_URL,location.href);
+    u.searchParams.set("token",TOKEN);
+    location.href=u.toString();
+  }catch(_){
+    const sep=PORTAL_URL.includes("?")?"&":"?";
+    location.href=PORTAL_URL+sep+"token="+encodeURIComponent(TOKEN);
+  }
+}
 
-// ======== PERGUNTAS ========
-// Escalas padrão
+// ======== ESCALAS ========
 const FREQ5   = ["Nunca","Raramente","Às vezes","Frequentemente","Quase sempre"];
 const SEVER4  = ["Não","Leve","Moderada","Grave"];
 const YESNO   = ["Sim","Não"];
 const YNP     = ["Sim","Não","Não sei"];
 
-// Perguntas
+// ======== PERGUNTAS ========
 const QUESTIONS = [
-  // ——— TRIAGEM & HISTÓRIA ———
+  // TRIAGEM & HISTÓRIA
   { type:"checkbox", section:"Psicoses — Triagem & História", text:"Sintomas psicóticos (delírios/alucinações/desorganização) presentes em algum momento da vida", options: YNP },
   { type:"checkbox", section:"Psicoses — Triagem & História", text:"Início dos sintomas no fim da adolescência/vida adulta jovem", options: YNP },
   { type:"checkbox", section:"Psicoses — Triagem & História", text:"Instalação subaguda/prodromal (isolamento, queda funcional, estranhezas)", options: YNP },
   { type:"checkbox", section:"Psicoses — Triagem & História", text:"Histórico familiar de psicoses (esquizofrenia, esquizoafetivo, transtornos delirantes)", options: YNP },
   { type:"checkbox", section:"Psicoses — Triagem & História", text:"Prejuízo importante em ≥2 contextos (casa/trabalho/social) durante os episódios", options: YNP },
 
-  // ——— DELÍRIOS (TIPOS & CARACTERÍSTICAS) ———
+  // DELÍRIOS
   { type:"checkbox", section:"Psicoses — Delírios", text:"Crenças fixas falsas com convicção alta (pouca crítica)", options: SEVER4 },
   { type:"checkbox", section:"Psicoses — Delírios", text:"Tipo predominante de delírio", options: ["Não","Perseguição","Referência","Grandeza","Ciúme (Othello)","Erotomania","Culpa/nihilista","Somático","Religioso/mágico","Controle/inserção/retirada de pensamentos","Outros"] },
   { type:"checkbox", section:"Psicoses — Delírios", text:"Delírios de influência (ideias de que pensamentos/ações são controlados por forças externas)", options: YNP },
   { type:"checkbox", section:"Psicoses — Delírios", text:"Comportamentos guiados pela crença delirante (evita lugares, confronta pessoas, muda rotinas)", options: FREQ5 },
 
-  // ——— ALUCINAÇÕES ———
+  // ALUCINAÇÕES
   { type:"checkbox", section:"Psicoses — Alucinações", text:"Alucinações atuais ou prévias (percepções sem estímulo)", options: YNP },
   { type:"checkbox", section:"Psicoses — Alucinações", text:"Modalidade predominante", options: ["Não","Auditivas (vozes)","Visuais","Olfativas","Táteis","Cinestésicas/viscerais"] },
   { type:"checkbox", section:"Psicoses — Alucinações", text:"'Vozes' em segunda/terceira pessoa, comentando ou conversando entre si", options: YNP },
   { type:"checkbox", section:"Psicoses — Alucinações", text:"Alucinações de comando (ordens para agir)", options: YNP },
   { type:"checkbox", section:"Psicoses — Alucinações", text:"Atenuação com ambientes estruturados/sono/medicação", options: YNP },
 
-  // ——— DESORGANIZAÇÃO DO PENSAMENTO/LINGUAGEM ———
+  // DESORGANIZAÇÃO
   { type:"checkbox", section:"Psicoses — Desorganização (Pensamento)", text:"Fala acelerada/desviando de assunto (fuga de ideias/associatividade frouxa)", options: FREQ5 },
   { type:"checkbox", section:"Psicoses — Desorganização (Pensamento)", text:"Perde o fio; respostas tangenciais/incongruentes", options: FREQ5 },
   { type:"checkbox", section:"Psicoses — Desorganização (Pensamento)", text:"Neologismos, trocadilhos idiossincráticos ou linguagem muito concreta", options: FREQ5 },
   { type:"checkbox", section:"Psicoses — Desorganização (Comportamento)", text:"Comportamentos bizarros/desorganizados (vestimenta incomum, coleções estranhas, rituais)", options: FREQ5 },
 
-  // ——— SINTOMAS NEGATIVOS ———
+  // SINTOMAS NEGATIVOS
   { type:"checkbox", section:"Psicoses — Sintomas Negativos", text:"Empobrecimento do discurso (alogia)", options: SEVER4 },
   { type:"checkbox", section:"Psicoses — Sintomas Negativos", text:"Redução do afeto expressivo (pouca mímica/voz monótona)", options: SEVER4 },
   { type:"checkbox", section:"Psicoses — Sintomas Negativos", text:"Avolição/apatia (baixa iniciativa e persistência)", options: SEVER4 },
   { type:"checkbox", section:"Psicoses — Sintomas Negativos", text:"Anedonia (dificuldade em sentir prazer)", options: SEVER4 },
   { type:"checkbox", section:"Psicoses — Sintomas Negativos", text:"Asocialidade/isolamento", options: SEVER4 },
 
-  // ——— COGNIÇÃO & INSIGHT ———
+  // COGNIÇÃO & INSIGHT
   { type:"checkbox", section:"Psicoses — Cognição & Insight", text:"Queda de atenção/memória/velocidade de processamento", options: SEVER4 },
   { type:"checkbox", section:"Psicoses — Cognição & Insight", text:"Dificuldades executivas (planejamento, flexibilidade, inibição)", options: SEVER4 },
   { type:"checkbox", section:"Psicoses — Cognição & Insight", text:"Baixa crítica/insight sobre sintomas", options: SEVER4 },
   { type:"checkbox", section:"Psicoses — Cognição & Insight", text:"Suspeita de comprometimento cognitivo progressivo (pós-início)", options: YNP },
 
-  // ——— CATATONIA ———
+  // CATATONIA
   { type:"checkbox", section:"Psicoses — Catatonia", text:"Imobilidade/estupor ou agitação sem propósito", options: YNP },
   { type:"checkbox", section:"Psicoses — Catatonia", text:"Mutismo/negativismo (resistência à instrução)", options: YNP },
   { type:"checkbox", section:"Psicoses — Catatonia", text:"Posturas estranhas/flexibilidade cérea/manerismos/estereotipias", options: YNP },
   { type:"checkbox", section:"Psicoses — Catatonia", text:"Ecolalia/eco­praxia", options: YNP },
 
-  // ——— CURSO & DURAÇÃO ———
+  // CURSO & DURAÇÃO
   { type:"checkbox", section:"Psicoses — Curso & Duração", text:"Duração do pior episódio", options: ["Não","< 1 mês (psicótico breve)","1–6 meses (esquizofreniforme)","≥ 6 meses (esquizofrenia)","Delirante persistente (≥1 mês, tema específico)"] },
   { type:"checkbox", section:"Psicoses — Curso & Duração", text:"Episódios com remissões parciais/completez entre crises", options: YNP },
   { type:"checkbox", section:"Psicoses — Curso & Duração", text:"Evolução com deterioração funcional ao longo do tempo", options: YNP },
 
-  // ——— ESPECIFICADORES & DIFERENCIAIS ———
+  // ESPECIFICADORES & DIFERENCIAIS
   { type:"checkbox", section:"Psicoses — Diferencial (Humor)", text:"Períodos de ≥ 2 semanas de sintomas psicóticos sem humor proeminente", options: YNP },
   { type:"checkbox", section:"Psicoses — Diferencial (Humor)", text:"Sintomas de humor presentes na maior parte do tempo total da doença (sugere esquizoafetivo)", options: YNP },
   { type:"checkbox", section:"Psicoses — Diferencial (Substâncias/Clínico)", text:"Uso de substâncias/medicações com potencial psicótico", options: ["Não","Álcool","Cannabis","Estimulantes","Alucinógenos","Cocaína","Corticoides","Outros"] },
   { type:"checkbox", section:"Psicoses — Diferencial (Substâncias/Clínico)", text:"Condição clínica/neurológica/endócrina explicando sintomas", options: YNP },
   { type:"checkbox", section:"Psicoses — Diferencial (Cultura/Religião)", text:"Crenças/práticas são explicáveis por contexto cultural/religioso", options: YNP },
 
-  // ——— FUNCIONAMENTO & AUTOCUIDADO ———
+  // FUNCIONAMENTO
   { type:"checkbox", section:"Psicoses — Funcionamento", text:"Queda de desempenho no trabalho/estudo", options: FREQ5 },
   { type:"checkbox", section:"Psicoses — Funcionamento", text:"Compromisso com autocuidado (higiene, alimentação, finanças) prejudicado", options: SEVER4 },
   { type:"checkbox", section:"Psicoses — Funcionamento", text:"Retração social/rupturas de vínculo", options: FREQ5 },
 
-  // ——— RISCO & PROTEÇÃO ———
+  // RISCO & PROTEÇÃO
   { type:"checkbox", section:"Psicoses — Risco", text:"Alucinações de comando para auto/heteroagressão", options: YNP },
   { type:"checkbox", section:"Psicoses — Risco", text:"Comportamentos perigosos guiados por sintomas (ex.: atravessar rua por 'sinal')", options: YNP },
   { type:"checkbox", section:"Psicoses — Risco", text:"Ideação suicida/autoagressão em episódios", options: YNP },
   { type:"checkbox", section:"Psicoses — Proteção", text:"Rede de apoio ativa e supervisão quando necessário", options: YNP },
 
-  // ——— FATORES DESENCADEANTES & TRATAMENTO ———
+  // FATORES & TRATAMENTO
   { type:"checkbox", section:"Psicoses — Fatores & Tratamento", text:"Estressores precipitantes (privação de sono, luto, mudança brusca)", options: YNP },
   { type:"checkbox", section:"Psicoses — Fatores & Tratamento", text:"Resposta prévia a antipsicótico/estabilizador de humor", options: YNP },
   { type:"checkbox", section:"Psicoses — Fatores & Tratamento", text:"Baixa adesão a tratamento por insight/efeitos colaterais", options: YNP }
 ];
-
 
 const N = QUESTIONS.length;
 
@@ -190,13 +245,13 @@ function renderQuestions(){
     wrap.className = "q";
 
     if (typeof q === "string") {
-      // textarea (como antes)
+      // textarea (fallback tipo livre)
       wrap.innerHTML = `
         <h3 id="lbl${qn}">${n}. ${q}</h3>
         <textarea name="q${qn}" id="q${qn}" placeholder="Escreva aqui..."></textarea>
       `;
     } else if (q.type === "checkbox") {
-      // grupo de checkboxes
+      // grupo de checkboxes (pode marcar múltiplas)
       const opts = q.options || [];
       let html = `<h3 id="lbl${qn}">${n}. ${q.text}</h3><div class="opts">`;
       opts.forEach((opt, i)=>{
@@ -213,7 +268,7 @@ function renderQuestions(){
     host.appendChild(wrap);
   });
 
-  // autosize + progresso
+  // autosize + progresso + autosave
   host.addEventListener("input", e=>{
     if(e.target.tagName==="TEXTAREA"){
       e.target.style.height="auto";
@@ -221,7 +276,9 @@ function renderQuestions(){
     }
     updateProg(); autosaveAnswers();
   });
-  host.addEventListener("change", ()=>{ updateProg(); autosaveAnswers(); });
+  host.addEventListener("change", ()=>{
+    updateProg(); autosaveAnswers();
+  });
 
   updateProg();
 }
@@ -241,34 +298,26 @@ function updateProg(){
   $("#progress").textContent = `${filled}/${N} respondidas`;
 }
 
-
 // ======== AUTOSAVE ========
 function autosaveAnswers(){
-  const answers = {}, qaPairs = [];
-let answeredCount = 0;
+  const answers = {};
+  QUESTIONS.forEach((q, idx)=>{
+    const qn = `q${String(idx+1).padStart(2,"0")}`;
+    if (typeof q === "string") {
+      const el = $("#"+qn);
+      const val = (el?.value||"").trim();
+      answers[qn] = val;
+    } else if (q.type === "checkbox") {
+      const vals = Array.from(document.querySelectorAll(`input[name="${qn}"]:checked`)).map(el=>el.value);
+      answers[qn] = vals;
+    }
+  });
 
-QUESTIONS.forEach((q, idx)=>{
-  const n = idx+1;
-  const qn = `q${String(n).padStart(2,"0")}`;
-  const label = QUESTIONS[idx].text || QUESTIONS[idx]; // string ou objeto
-
-  if (typeof q === "string") {
-    const el = $("#"+qn);
-    const val = (el?.value||"").trim();
-    answers[qn] = val;
-    if(val) answeredCount++;
-    qaPairs.push(`${n}. ${label}: ${val ? val.replace(/\s+/g," ").trim() : "(sem resposta)"}`);
-  } else if (q.type === "checkbox") {
-    const vals = Array.from(document.querySelectorAll(`input[name="${qn}"]:checked`)).map(el=>el.value);
-    answers[qn] = vals; // array
-    if(vals.length) answeredCount++;
-    qaPairs.push(`${n}. ${label}: ${vals.length ? vals.join(", ") : "(nenhuma opção marcada)"}`);
-  }
-});
-
-const categoria = qaPairs.join(" | "); // <- vai completo pra sua coluna "categoria"
-
-  localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ code: CODE, token: qs("token"), answers }));
+  localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({
+    code: CODE,
+    token: qs("token"),
+    answers
+  }));
 }
 
 function restoreAutosave(){
@@ -286,14 +335,21 @@ function restoreAutosave(){
       }else{
         // textarea
         const el = $("#"+key);
-        if(el){ el.value = val; el.style.height="auto"; el.style.height=(el.scrollHeight+2)+"px"; }
+        if(el){
+          el.value = val;
+          el.style.height="auto";
+          el.style.height=(el.scrollHeight+2)+"px";
+        }
       }
     });
+
     updateProg();
   }catch(_){}
 }
 
-function clearAutosave(){ localStorage.removeItem(AUTOSAVE_KEY); }
+function clearAutosave(){
+  localStorage.removeItem(AUTOSAVE_KEY);
+}
 
 // ======== ESTADO ========
 let patient=null, tokenRow=null, CPF="";
@@ -303,29 +359,38 @@ let startAt = Date.now();
 (async function boot(){
   try{
     const TOKEN=qs("token");
-    if(!TOKEN){ setBox("#alert","Link inválido (sem token). Solicite um novo link.","err"); return; }
+    if(!TOKEN){
+      setBox("#alert","Link inválido (sem token). Solicite um novo link.","err");
+      return;
+    }
 
     const trows=await sheetSearch(SHEETS.TOKENS,{ token:TOKEN });
     if(!trows?.length) throw new Error("Token inválido ou expirado.");
     tokenRow=trows[0];
+
     const disabled=String(tokenRow.disabled||"não").toLowerCase()==="sim";
     const expired = tokenRow.expires_at && (Date.parse(tokenRow.expires_at) < Date.now());
     if(disabled || expired) throw new Error("Token desativado/expirado. Peça um novo link.");
 
-    CPF=onlyDigits(tokenRow.cpf||""); if(!CPF) throw new Error("Token sem CPF vinculado.");
+    CPF=onlyDigits(tokenRow.cpf||"");
+    if(!CPF) throw new Error("Token sem CPF vinculado.");
 
     const prows=await sheetSearch(SHEETS.PATIENTS,{ cpf:CPF });
     if(!prows?.length) throw new Error("Paciente não encontrado.");
     patient=prows[0];
 
     const allowed=String(patient[CODE]||"").toLowerCase()==="sim";
-    if(!allowed){ setBox("#alert","Este formulário não está liberado para você. Entre em contato com o consultório.","err"); return; }
+    if(!allowed){
+      setBox("#alert","Este formulário não está liberado para você. Entre em contato com o consultório.","err");
+      return;
+    }
 
     const flagDone=String(patient[`${CODE}_FEITO`]||"").toLowerCase()==="sim";
     const already=await sheetSearch(SHEETS.SCORES,{ cpf:CPF, code:CODE });
     if(flagDone || (already && already.length)){
       setBox("#alert","Você já respondeu este formulário. Voltando ao portal…","ok");
-      setTimeout(goPortalWithToken,1200); return;
+      setTimeout(goPortalWithToken,1200);
+      return;
     }
 
     renderPatientInfo();
@@ -333,6 +398,7 @@ let startAt = Date.now();
     $("#pacInfo").style.display="grid";
     $("#form").style.display="block";
     hideBox("#alert");
+
     startAt=Date.now();
     restoreAutosave();
 
@@ -344,9 +410,14 @@ let startAt = Date.now();
 
 function renderPatientInfo(){
   const g=$("#pacInfo"); g.innerHTML="";
-  const info=[["Nome",patient.nome||"-"],["CPF",maskCPF(patient.cpf)],["Nascimento",fmtDateISO(patient.data_nascimento)],["E-mail",patient.email||"-"],["WhatsApp",patient.whatsapp||"-"]];
+  const info=[
+    ["Nome",patient.nome||"-"],
+    ["CPF",maskCPF(patient.cpf)],
+    
+  ];
   for(const [k,v] of info){
-    const d=document.createElement("div"); d.className="info";
+    const d=document.createElement("div");
+    d.className="info";
     d.innerHTML=`<b>${k}</b><div>${v||"-"}</div>`;
     g.appendChild(d);
   }
@@ -356,41 +427,65 @@ function renderPatientInfo(){
 let sending=false;
 $("#form").addEventListener("submit", async (e)=>{
   e.preventDefault();
-  if(sending) return; sending=true; hideBox("#msg");
-  const btn=$("#btnSubmit"); const originalText=btn.textContent; btn.disabled=true; btn.textContent="Enviando…";
+  if(sending) return;
+  sending=true;
+  hideBox("#msg");
+
+  const btn=$("#btnSubmit");
+  const originalText=btn.textContent;
+  btn.disabled=true;
+  btn.textContent="Enviando…";
 
   try{
     if(!patient) throw new Error("Sessão inválida. Recarregue o link.");
 
-    const answers = {};           // { q01: "...", q02: ["A","B"], ... }
-    const qaPairs = [];           // "1. Pergunta: resposta"
+    // montar respostas
+    const answers = {};   // { q01: "texto", q02: ["Sim","Não sei"], ... }
+    const qaList = [];    // [{ n, q, raw, pretty }, ...]
     let answeredCount = 0;
 
     for (let i=1; i<=N; i++){
       const q = QUESTIONS[i-1];
       const qn = `q${String(i).padStart(2,"0")}`;
-      const label = (typeof q === "string") ? q : (q.text || `Pergunta ${i}`);
+      const questionText = (typeof q === "string") ? q : (q.text || `Pergunta ${i}`);
 
       if (typeof q === "string"){
-        // textarea
+        // textarea aberta
         const el = document.getElementById(qn);
         const val = (el?.value || "").trim();
         answers[qn] = val;
         if (val) answeredCount++;
-        qaPairs.push(`${i}. ${label}: ${val ? val.replace(/\s+/g," ").trim() : "(sem resposta)"}`);
+
+        qaList.push({
+          n: i,
+          q: questionText,
+          raw: val,
+          pretty: val || "(sem resposta)"
+        });
+
       } else if (q.type === "checkbox"){
-        // grupo de checkboxes
+        // checkboxes múltipla seleção
         const checked = Array.from(document.querySelectorAll(`input[name="${qn}"]:checked`)).map(el=>el.value);
-        answers[qn] = checked; // array
+        answers[qn] = checked;
         if (checked.length) answeredCount++;
-        qaPairs.push(`${i}. ${label}: ${checked.length ? checked.join(", ") : "(nenhuma opção marcada)"}`);
+
+        qaList.push({
+          n: i,
+          q: questionText,
+          raw: checked,                         // array com valores marcados
+          pretty: checked.length ? checked.join(", ") : "(nenhuma opção marcada)"
+        });
       } else {
-        // fallback (não esperado aqui, mas seguro)
-        qaPairs.push(`${i}. ${label}: (tipo não suportado)`);
+        qaList.push({
+          n: i,
+          q: questionText,
+          raw: null,
+          pretty: "(tipo não suportado)"
+        });
       }
     }
 
-    // Anti-duplicidade antes de gravar
+    // anti-duplicidade
     const again = await sheetSearch(SHEETS.SCORES,{ cpf:CPF, code:CODE });
     if (again && again.length){
       setBox("#msg","Este formulário já foi enviado anteriormente. Voltando ao portal…","ok");
@@ -398,8 +493,12 @@ $("#form").addEventListener("submit", async (e)=>{
       return;
     }
 
-    const categoria = qaPairs.join(" | "); // <- string única pra sua coluna "categoria"
     const durationSec = Math.round((Date.now()-startAt)/1000);
+
+    // string resumida (útil pra PDF rápido / leitura rápida no painel)
+    const categoria = qaList
+      .map(item => `${item.n}. ${item.q}: ${item.pretty}`)
+      .join(" | ");
 
     const row = {
       result_id: `${patient.cpf}_${CODE}_${Date.now()}`,
@@ -408,33 +507,31 @@ $("#form").addEventListener("submit", async (e)=>{
       code: CODE,
       source: "paciente",
       submitted_at: new Date().toISOString(),
-      total: answeredCount,                 // qtd de questões com resposta
-      categoria,                           // perguntas + respostas em texto corrido
-      metrics: JSON.stringify({
-        questions: QUESTIONS,              // estrutura completa
-        answers,                           // valores por qNN (string ou array)
-        answeredCount,
-        duration_sec: durationSec
-      })
+      total: "",
+      metrics: "",                                      // resumo grande textual
+      questions: JSON.stringify(qaList),              // <-- perguntas + respostas para a coluna 'questions'
+      
     };
 
     await sheetCreate(SHEETS.SCORES, row);
+
     await sheetPatchBy(SHEETS.PATIENTS, "cpf", patient.cpf, {
-      [`${CODE}_FEITO`]: "sim",
+      [`${CODE}_FEITO`]:"sim",
       [`${CODE}_FEITO_AT`]: new Date().toISOString()
     });
 
     clearAutosave();
     setBox("#msg","Anamnese enviada. Retornando ao portal…","ok");
-    setTimeout(goPortalWithToken, 1300);
+    setTimeout(goPortalWithToken,1300);
 
   } catch(err){
     console.error(err);
     setBox("#msg", err.message || "Falha ao enviar. Tente novamente.", "err");
-    sending=false; btn.disabled=false; btn.textContent=originalText;
+    sending=false;
+    btn.disabled=false;
+    btn.textContent=originalText;
   }
 });
-
 </script>
 </body>
 </html>
